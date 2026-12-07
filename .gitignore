@@ -1,0 +1,6 @@
+.venv/
+.venv311/
+data/final-2017-01-25.csv
+data/cw1_encoded_checkpoint.parquet
+mlruns/
+outputs/

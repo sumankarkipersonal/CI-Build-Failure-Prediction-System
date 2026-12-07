@@ -1,0 +1,60 @@
+artifact_path: model
+flavors:
+  python_function:
+    cloudpickle_version: 3.1.3
+    code: null
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pyfunc.model
+    python_model: python_model.pkl
+    python_version: 3.11.9
+    streamable: false
+mlflow_version: 2.16.2
+model_size_bytes: 759953
+model_uuid: 8287dbbb5ef8456086472cb7601e9431
+run_id: de277586566f42d1b018558b83c977df
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "long", "name": "gh_is_pr", "required": true}, {"type": "double",
+    "name": "gh_team_size", "required": true}, {"type": "double", "name": "gh_test_cases_per_kloc",
+    "required": true}, {"type": "long", "name": "gh_by_core_team_member", "required":
+    true}, {"type": "long", "name": "desc_missing_flag", "required": true}, {"type":
+    "double", "name": "build_hour", "required": true}, {"type": "double", "name":
+    "build_weekday", "required": true}, {"type": "long", "name": "build_is_weekend",
+    "required": true}, {"type": "double", "name": "git_num_all_built_commits_log",
+    "required": true}, {"type": "double", "name": "gh_num_issue_comments_log", "required":
+    true}, {"type": "double", "name": "gh_num_commit_comments_log", "required": true},
+    {"type": "double", "name": "gh_num_pr_comments_log", "required": true}, {"type":
+    "double", "name": "git_diff_src_churn_log", "required": true}, {"type": "double",
+    "name": "gh_diff_files_added_log", "required": true}, {"type": "double", "name":
+    "gh_diff_files_deleted_log", "required": true}, {"type": "double", "name": "gh_diff_files_modified_log",
+    "required": true}, {"type": "double", "name": "gh_diff_tests_added_log", "required":
+    true}, {"type": "double", "name": "gh_diff_tests_deleted_log", "required": true},
+    {"type": "double", "name": "gh_diff_src_files_log", "required": true}, {"type":
+    "double", "name": "gh_diff_other_files_log", "required": true}, {"type": "double",
+    "name": "gh_num_commits_on_files_touched_log", "required": true}, {"type": "double",
+    "name": "gh_sloc_log", "required": true}, {"type": "double", "name": "gh_test_lines_per_kloc_log",
+    "required": true}, {"type": "double", "name": "gh_asserts_cases_per_kloc_log",
+    "required": true}, {"type": "double", "name": "gh_description_complexity_log",
+    "required": true}, {"type": "double", "name": "pr_age_hours_log", "required":
+    true}, {"type": "long", "name": "gh_lang_java", "required": true}, {"type": "long",
+    "name": "gh_lang_python", "required": true}, {"type": "long", "name": "gh_lang_ruby",
+    "required": true}, {"type": "long", "name": "branch_group_master", "required":
+    true}, {"type": "long", "name": "branch_group_other", "required": true}, {"type":
+    "long", "name": "branch_group_trunk", "required": true}, {"type": "long", "name":
+    "prev_build_status_passed", "required": true}, {"type": "long", "name": "prev_build_status_unknown",
+    "required": true}, {"type": "long", "name": "git_prev_commit_resolution_status_merge_found",
+    "required": true}, {"type": "long", "name": "git_prev_commit_resolution_status_no_previous_build",
+    "required": true}, {"type": "double", "name": "proj_prev_broken", "required":
+    true}, {"type": "double", "name": "proj_last5_rate", "required": true}, {"type":
+    "double", "name": "proj_last20_rate", "required": true}, {"type": "double", "name":
+    "proj_hist_rate", "required": true}]'
+  outputs: '[{"type": "double", "name": "broken_probability", "required": true}, {"type":
+    "long", "name": "is_broken_prediction", "required": true}]'
+  params: null
+utc_time_created: '2026-12-05 14:44:14.500843'

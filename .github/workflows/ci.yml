@@ -1,0 +1,126 @@
+# COM774 CW2 - Continuous Integration pipeline
+#
+# Runs on every push and pull request to main (and by hand from the Actions tab).
+#   Job 1 "test":      data validation tests -> smoke training run -> model behaviour tests
+#   Job 2 "container": only if job 1 passed: build the Docker image, start it, test the live API,
+#                      and (on main only) publish it to GitHub Container Registry for deployment.
+# A failure at any step stops everything after it, so a broken change can never be deployed.
+
+name: CI - test, train, build container
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write   # lets the workflow publish the image to ghcr.io
+
+jobs:
+  # ---------------------------------------------------------------
+  # Job 1: tests and a smoke training run on the small committed sample
+  # ---------------------------------------------------------------
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (same as .venv311)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-cw2.txt
+
+      - name: Install packages
+        run: pip install -r requirements-cw2.txt
+
+      - name: Data validation tests
+        env:
+          DATA_DIR: tests/sample_data
+        run: pytest tests/test_data.py -v --junitxml=reports/data-tests.xml
+
+      - name: Smoke training run (iteration 3 on the sample)
+        run: python src/train.py --iteration 3 --data_dir tests/sample_data --output_dir outputs
+
+      - name: Model behaviour tests
+        env:
+          DATA_DIR: tests/sample_data
+          OUTPUT_DIR: outputs
+        run: pytest tests/test_model.py -v --junitxml=reports/model-tests.xml
+
+      - name: Keep test reports and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            reports/
+            outputs/summary_iter3.json
+
+  # ---------------------------------------------------------------
+  # Job 2: build the container, run it, test the live API, publish it
+  # ---------------------------------------------------------------
+  container:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set the image name (registry names must be lower case)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ci-build-predictor" >> "$GITHUB_ENV"
+
+      - name: Build the image
+        run: docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+
+      - name: Start the container
+        run: docker run -d -p 8000:8000 -e API_KEY=ci-test-key --name predictor "$IMAGE:${{ github.sha }}"
+
+      - name: Wait until /health answers
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://127.0.0.1:8000/health; then echo; echo "API is up"; exit 0; fi
+            sleep 2
+          done
+          docker logs predictor
+          exit 1
+
+      - name: Deployment tests on the live API
+        run: |
+          curl -fs http://127.0.0.1:8000/example > example.json
+
+          echo "Test 1: correct key must return 200 with predictions"
+          code=$(curl -s -o response.json -w "%{http_code}" -X POST http://127.0.0.1:8000/predict \
+                 -H "Content-Type: application/json" -H "x-api-key: ci-test-key" --data @example.json)
+          cat response.json; echo
+          test "$code" = "200"
+          grep -q broken_probability response.json
+
+          echo "Test 2: wrong key must return 401"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8000/predict \
+                 -H "Content-Type: application/json" -H "x-api-key: wrong-key" --data @example.json)
+          test "$code" = "401"
+
+          echo "Test 3: a request with a missing feature must return 422"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8000/predict \
+                 -H "Content-Type: application/json" -H "x-api-key: ci-test-key" \
+                 --data '{"builds": [{"gh_is_pr": 1}]}')
+          test "$code" = "422"
+
+          echo "All deployment tests passed"
+
+      - name: Publish the image to GitHub Container Registry (main branch only)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+
+      - name: Stop the container
+        if: always()
+        run: docker rm -f predictor || true

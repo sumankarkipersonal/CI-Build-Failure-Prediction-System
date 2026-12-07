@@ -1,0 +1,15 @@
+# Keep the Docker build small and safe: only app/ is needed
+.venv/
+.venv311/
+.git/
+data/
+mlruns/
+mlartifacts/
+outputs/
+logs/
+tests/
+*.ipynb
+*.csv
+*.parquet
+__pycache__/
+.env

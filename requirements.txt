@@ -1,6 +1,22 @@
-﻿pandas
-numpy
-matplotlib
-scikit-learn
-jupyter
-ipykernel
+﻿
+# Install with: pip install -r requirements.txt
+
+
+ipykernel>=6.29
+jupyter>=1.0
+
+
+pandas>=2.0
+numpy>=1.24
+pyarrow>=14.0        # saves/loads the cleaned data as Parquet (fast, small)
+
+
+matplotlib>=3.7
+seaborn>=0.13
+
+# --- Pre-processing (scaling, encoding, train/test split) ---
+scikit-learn>=1.3
+
+# --- Add later---
+# dvc            # data versioning
+# mlflow         # experiment tracking
