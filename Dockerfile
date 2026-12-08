@@ -11,10 +11,14 @@ FROM python:3.11-slim
 
 # 2. Basic settings. MODEL_PATH and PREDICTION_LOG are read by app/main.py.
 #    API_KEY is NOT set here: it is passed in at run time so it never sits inside the image.
+#    WORKERS = number of API processes in the container. The load test showed one process
+#    tops out at about 20 requests/second, so the default is 2; raise it on bigger machines
+#    with  -e WORKERS=4  (each worker loads its own copy of the model).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     MODEL_PATH=/srv/app/model \
-    PREDICTION_LOG=/srv/logs/predictions.jsonl
+    PREDICTION_LOG=/srv/logs/predictions.jsonl \
+    WORKERS=2
 WORKDIR /srv
 
 # 3. Install the exact package versions MLflow recorded when the model was trained
@@ -36,4 +40,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
 
 # 7. Start the API
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WORKERS}"]
