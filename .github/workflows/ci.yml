@@ -2,8 +2,10 @@
 #
 # Runs on every push and pull request to main (and by hand from the Actions tab).
 #   Job 1 "test":      data validation tests -> smoke training run -> model behaviour tests
+#                      -> API integration tests
 #   Job 2 "container": only if job 1 passed: build the Docker image, start it, test the live API,
-#                      and (on main only) publish it to GitHub Container Registry for deployment.
+#                      load-test it against service targets, and (on main only) publish it to
+#                      GitHub Container Registry for deployment.
 # A failure at any step stops everything after it, so a broken change can never be deployed.
 
 name: CI - test, train, build container
@@ -27,10 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python 3.11 (same as .venv311)
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -53,9 +55,12 @@ jobs:
           OUTPUT_DIR: outputs
         run: pytest tests/test_model.py -v --junitxml=reports/model-tests.xml
 
+      - name: API integration tests (API + model + validation + logging)
+        run: pytest tests/test_api.py -v --junitxml=reports/api-tests.xml
+
       - name: Keep test reports and results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
@@ -70,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set the image name (registry names must be lower case)
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ci-build-predictor" >> "$GITHUB_ENV"
@@ -113,6 +118,27 @@ jobs:
           test "$code" = "422"
 
           echo "All deployment tests passed"
+
+      - name: Set up Python for the load test
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Load test (20 users for 30 s; fails if p95 > 500 ms or errors > 1%)
+        env:
+          LOAD_TEST_API_KEY: ci-test-key
+        run: |
+          pip install "locust>=2.20"
+          mkdir -p reports
+          locust -f tests/load/locustfile.py --host http://127.0.0.1:8000 \
+                 --headless -u 20 -r 5 -t 30s --html reports/load-test.html --only-summary
+
+      - name: Keep the load test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: load-test-report
+          path: reports/load-test.html
 
       - name: Publish the image to GitHub Container Registry (main branch only)
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
