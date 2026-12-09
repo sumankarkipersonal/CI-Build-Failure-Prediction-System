@@ -13,7 +13,11 @@ Pipeline iterations
                (outcomes of the project's earlier builds). Added because iteration 2's
                test results showed the models barely beat a simple history rule.
 
-
+How to run (from the project folder)
+  python src/train.py --iteration 1
+  python src/train.py --iteration 2
+  python src/train.py --iteration 3
+  python src/train.py --iteration 1 --sample 20000      (quick test on 20,000 training rows)
 """
 
 import argparse
@@ -271,8 +275,11 @@ for name, model in models.items():
         example = X_val.head(5)
         wrapped = ThresholdModel(model, threshold, feature_cols)
         signature = mlflow.models.infer_signature(example, wrapped.predict(None, example))
+        # azureml-ai-monitoring: Azure ML's no-code MLflow scoring script imports it, and the first
+        # endpoint deployment crashed without it (ModuleNotFoundError: No module named 'azureml')
         mlflow.pyfunc.log_model("model", python_model=wrapped,
-                                signature=signature, input_example=example)
+                                signature=signature, input_example=example,
+                                extra_pip_requirements=["azureml-ai-monitoring"])
 
         run_id = mlflow.active_run().info.run_id
         summary.append({"model": name, "run_id": run_id, "threshold": threshold, **metrics})

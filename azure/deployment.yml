@@ -1,0 +1,19 @@
+# COM774 CW2 - deployment behind the endpoint (the VM that runs the model)
+# MLflow "no-code" deployment: Azure builds the environment from the model's own conda.yaml,
+# so no scoring script is needed. Named "blue" so a later "green" version can take a share of
+# traffic first (blue/green release) before replacing it.
+# Create (10-20 minutes the first time):
+#   az ml online-deployment create -f azure/deployment.yml --all-traffic
+$schema: https://azuremlschemas.azureedge.net/latest/managedOnlineDeployment.schema.json
+name: blue
+endpoint_name: cbp-suman-774
+model: azureml:ci-build-failure-model:2   # v2 = same model, re-logged with azureml-ai-monitoring
+instance_type: Standard_DS2_v2      # 2 vCPU, 7 GB: the smallest size that fits the student quota comfortably
+instance_count: 1                   # free-tier cost limit; scale out with instance_count or autoscale rules
+app_insights_enabled: true          # request counts, latency and failures go to Application Insights
+request_settings:
+  request_timeout_ms: 5000
+  max_concurrent_requests_per_instance: 2
+tags:
+  iteration: "3"
+  gate: passed

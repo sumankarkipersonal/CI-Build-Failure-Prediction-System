@@ -1,0 +1,9 @@
+# COM774 CW2 - Azure ML managed online endpoint (the stable HTTPS address callers use)
+# Create:  az ml online-endpoint create -f azure/endpoint.yml
+$schema: https://azuremlschemas.azureedge.net/latest/managedOnlineEndpoint.schema.json
+name: cbp-suman-774
+description: CI build failure predictor (TravisTorrent) - COM774 CW2
+auth_mode: key
+tags:
+  project: com774-cw2
+  model: ci-build-failure-model
